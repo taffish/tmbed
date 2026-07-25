@@ -1,0 +1,52 @@
+[package]
+name = "tmbed"
+kind = "tool"
+version = "1.0.2"
+release = 1
+license = "Apache-2.0"
+main = "src/main.taf"
+
+[repository]
+url = "https://github.com/taffish/tmbed"
+
+[command]
+name = "taf-tmbed"
+
+[runtime]
+pipe = true
+command_mode = true
+
+[container]
+image = "ghcr.io/taffish/tmbed:1.0.2-r1"
+dockerfile = "docker/Dockerfile"
+build_platforms = "linux/amd64,linux/arm64"
+
+[meta]
+domain = "bio"
+categories = ["protein", "transmembrane-protein", "topology-prediction", "deep-learning"]
+keywords = ["TMbed", "transmembrane protein", "alpha helix", "beta barrel", "signal peptide", "protein topology", "ProtT5", "protein language model", "PyTorch"]
+description = "TMbed 1.0.2 runtime for transmembrane alpha-helix, beta-barrel, topology, and signal-peptide prediction using external ProtT5 embeddings."
+
+[upstream]
+name = "TMbed"
+type = "github"
+repo = "BernhoferM/TMbed"
+homepage = "https://github.com/BernhoferM/TMbed"
+manual = "https://github.com/BernhoferM/TMbed/blob/v1.0.2/README.md"
+release_url = "https://github.com/BernhoferM/TMbed/releases/tag/v1.0.2"
+downloads = "https://github.com/BernhoferM/TMbed/archive/refs/tags/v1.0.2.tar.gz"
+version = "1.0.2"
+commit = "e87e5dd49738766ad3952fe043c25996827c056d"
+license = "Apache-2.0"
+description = "Protein-language-model-based predictor of transmembrane alpha helices, beta barrels, segment topology, and signal peptides."
+citation = "Bernhofer M, Rost B. TMbed: transmembrane proteins predicted through language model embeddings. BMC Bioinformatics. 2022;23:326."
+doi = "10.1186/s12859-022-04873-x"
+pmid = "35941534"
+watch = "tags"
+strip_prefix = "v"
+
+[smoke]
+backend = "docker"
+timeout = 900
+exist = ["tmbed", "python", "python3"]
+test = ["python /opt/tmbed/share/testdata/tmbed-smoke.py identity", "tmbed --help 2>&1 | grep -F 'Transmembrane protein predictor using embeddings' >/dev/null && tmbed download --help 2>&1 | grep -F -- '--model-dir' >/dev/null && tmbed embed --help 2>&1 | grep -F -- '--embeddings' >/dev/null && tmbed predict --help 2>&1 | grep -F -- '--out-format' >/dev/null && tmbed predict --help 2>&1 | grep -F -- '--cpu-fallback' >/dev/null", "HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python /opt/tmbed/share/testdata/tmbed-smoke.py predict", "HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python /opt/tmbed/share/testdata/tmbed-smoke.py embed"]

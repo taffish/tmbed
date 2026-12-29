@@ -1,99 +1,33 @@
-# tmbed
+# TMbed
 
-`tmbed` packages [TMbed](https://github.com/BernhoferM/TMbed) for TAFFISH.
+TMbed predicts transmembrane regions, membrane topology and signal peptides from protein sequences.
 
-Package identity:
+> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
 
-- name: `tmbed`
-- command: `taf-tmbed`
-- kind: `tool`
-- version: `1.0.2-r1`
-- TAFFISH app license: Apache-2.0
-- upstream release: [TMbed v1.0.2](https://github.com/BernhoferM/TMbed/releases/tag/v1.0.2)
+**TAFFISH Tool** · `tmbed` · `1.0.2-r1` · [Upstream](https://github.com/BernhoferM/TMbed) · [TAFFISH Hub](https://taffish.github.io/en/apps/tmbed/1.0.2-r1/)
 
-## What This App Packages
+**[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
-TMbed predicts transmembrane alpha helices, transmembrane beta strands/barrels,
-segment orientation and topology, and signal peptides from protein sequences.
-It uses ProtT5 residue embeddings followed by five bundled TMbed CNN models and
-Viterbi decoding.
+## Installation
 
-The image contains TMbed 1.0.2, its five upstream CNN checkpoints, PyTorch,
-Transformers, SentencePiece, HDF5 support, and the complete upstream
-`download`, `embed`, and `predict` command surface.
+New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
 
-## Scope
-
-This app supports:
-
-- downloading or loading the upstream ProtT5 encoder through `--model-dir`
-- generating `L x 1024` per-residue embeddings in HDF5
-- predicting directly from protein FASTA or from precomputed embeddings
-- all upstream output formats `0` through `4`
-- CPU execution on both declared architectures
-- NVIDIA CUDA execution on native `linux/amd64`
-- automatic TAFFISH command mode for the packaged `tmbed`, `python`, and related
-  runtime commands
-
-This app does not:
-
-- redistribute the approximately 2.42 GB
-  `Rostlab/prot_t5_xl_half_uniref50-enc` model
-- treat an automatically downloaded model inside an ephemeral container as
-  persistent storage
-- provide AMD/ROCm, Apple Metal, or native arm64 CUDA execution
-- replace biological validation of predictions on the user's organism or
-  protein set
-
-## Model Boundary
-
-The TMbed source code and bundled CNN checkpoints are Apache-2.0. The separate
-[ProtT5 encoder repository](https://huggingface.co/Rostlab/prot_t5_xl_half_uniref50-enc)
-does not currently expose an explicit license declaration in its model card.
-For that reason the TAFFISH image does not redistribute the encoder. Users
-download it explicitly from its upstream host and remain responsible for
-reviewing the model terms applicable to their use.
-
-Always pass `--model-dir` to keep the model in persistent storage. Without it,
-upstream TMbed may download into its installed package directory inside the
-container, and that copy disappears when the container exits.
-
-### Project-local model
-
-From a persistent working directory:
+Container platforms: `linux/amd64`, `linux/arm64`.
 
 ```sh
-mkdir -p tmbed-model
-taf-tmbed tmbed download \
-  --model-dir tmbed-model \
-  --no-use-gpu
+taf update
+taf install tmbed 1.0.2-r1
 ```
 
-The same directory can then be reused by `embed` and by direct `predict`.
-TAFFISH makes files under the current working directory available to the
-container.
+## Quick Start
 
-### Shared model directory
-
-A shared host directory can be mounted explicitly. Docker example:
+Use `proteins.fasta` and a prepared `tmbed-model/` directory. Reserve space for a new HDF5 file.
 
 ```sh
-model_home="$HOME/.local/share/taffish/models/tmbed/prot_t5_xl_half_uniref50-enc"
-mkdir -p "$model_home"
-
-TAFFISH_DOCKER_RUN_ARGS="--volume=$model_home:/models/tmbed" \
-  taf-tmbed tmbed download \
-    --model-dir /models/tmbed \
-    --no-use-gpu
+taf-tmbed-v1.0.2-r1 tmbed embed  --fasta proteins.fasta  --embeddings proteins.h5  --model-dir tmbed-model  --no-use-gpu  --threads 8
 ```
 
-Reuse the same `TAFFISH_DOCKER_RUN_ARGS` value for later `embed` or `predict`
-calls. With Podman, use `TAFFISH_PODMAN_RUN_ARGS`; with Apptainer, bind the same
-host path using `TAFFISH_APPTAINER_RUN_ARGS="--bind=HOST:/models/tmbed"`.
-Rootful Docker can create root-owned files in a writable host mount.
-
-Do not set `HF_HOME` when relying on `--model-dir`: TMbed 1.0.2 gives `HF_HOME`
-precedence and then ignores the explicit model directory.
+Check the embeddings in `proteins.h5`.
 
 ## Usage
 
@@ -150,7 +84,7 @@ taf-tmbed tmbed embed --help
 taf-tmbed tmbed predict --help
 ```
 
-## Command Mode
+### Command Mode
 
 `taf-tmbed --help` displays this TAFFISH app manual.
 `taf-tmbed -- --help` sends `--help` to the default upstream `tmbed` command.
@@ -167,7 +101,17 @@ version:
 taf-tmbed grep -F upstream_version= /opt/tmbed/share/doc/tmbed/source.txt
 ```
 
-## Inputs
+### TAFFISH help
+
+```sh
+taf-tmbed-v1.0.2-r1 --help
+```
+
+See [this release on TAFFISH Hub](https://taffish.github.io/en/apps/tmbed/1.0.2-r1/) for the original help and, where available, structured guides, parameters and command previews.
+
+## Inputs and Outputs
+
+### Inputs
 
 | Input | Meaning | Notes |
 | --- | --- | --- |
@@ -178,7 +122,7 @@ taf-tmbed grep -F upstream_version= /opt/tmbed/share/doc/tmbed/source.txt
 When `predict` receives both FASTA and HDF5 input, it predicts only sequences
 present in both files.
 
-## Outputs
+### Outputs
 
 `embed` writes HDF5 residue embeddings. `predict` writes one of five upstream
 formats:
@@ -195,7 +139,121 @@ In 3-line output, each record contains the FASTA header, sequence, and one label
 per residue. Tabular output adds probabilities for beta strand, alpha helix,
 signal peptide, inside, and outside classes.
 
-## Platform and Resources
+## Technical Details
+
+Release: [v1.0.2-r1](https://github.com/taffish/tmbed/tree/v1.0.2-r1) · [Package manifest](https://github.com/taffish/tmbed/blob/04d88927bc4563f42eae1646db70268769ad1f3c/taffish.toml) · Image: `ghcr.io/taffish/tmbed:1.0.2-r1`
+
+<details>
+<summary>Package overview</summary>
+
+`tmbed` packages [TMbed](https://github.com/BernhoferM/TMbed) for TAFFISH.
+
+Package identity:
+
+- name: `tmbed`
+- command: `taf-tmbed`
+- kind: `tool`
+- version: `1.0.2-r1`
+- TAFFISH app license: Apache-2.0
+- upstream release: [TMbed v1.0.2](https://github.com/BernhoferM/TMbed/releases/tag/v1.0.2)
+
+</details>
+
+<details>
+<summary>What This App Packages</summary>
+
+TMbed predicts transmembrane alpha helices, transmembrane beta strands/barrels,
+segment orientation and topology, and signal peptides from protein sequences.
+It uses ProtT5 residue embeddings followed by five bundled TMbed CNN models and
+Viterbi decoding.
+
+The image contains TMbed 1.0.2, its five upstream CNN checkpoints, PyTorch,
+Transformers, SentencePiece, HDF5 support, and the complete upstream
+`download`, `embed`, and `predict` command surface.
+
+</details>
+
+<details>
+<summary>Scope</summary>
+
+This app supports:
+
+- downloading or loading the upstream ProtT5 encoder through `--model-dir`
+- generating `L x 1024` per-residue embeddings in HDF5
+- predicting directly from protein FASTA or from precomputed embeddings
+- all upstream output formats `0` through `4`
+- CPU execution on both declared architectures
+- NVIDIA CUDA execution on native `linux/amd64`
+- automatic TAFFISH command mode for the packaged `tmbed`, `python`, and related
+  runtime commands
+
+This app does not:
+
+- redistribute the approximately 2.42 GB
+  `Rostlab/prot_t5_xl_half_uniref50-enc` model
+- treat an automatically downloaded model inside an ephemeral container as
+  persistent storage
+- provide AMD/ROCm, Apple Metal, or native arm64 CUDA execution
+- replace biological validation of predictions on the user's organism or
+  protein set
+
+</details>
+
+<details>
+<summary>Model Boundary</summary>
+
+The TMbed source code and bundled CNN checkpoints are Apache-2.0. The separate
+[ProtT5 encoder repository](https://huggingface.co/Rostlab/prot_t5_xl_half_uniref50-enc)
+does not currently expose an explicit license declaration in its model card.
+For that reason the TAFFISH image does not redistribute the encoder. Users
+download it explicitly from its upstream host and remain responsible for
+reviewing the model terms applicable to their use.
+
+Always pass `--model-dir` to keep the model in persistent storage. Without it,
+upstream TMbed may download into its installed package directory inside the
+container, and that copy disappears when the container exits.
+
+#### Project-local model
+
+From a persistent working directory:
+
+```sh
+mkdir -p tmbed-model
+taf-tmbed tmbed download \
+  --model-dir tmbed-model \
+  --no-use-gpu
+```
+
+The same directory can then be reused by `embed` and by direct `predict`.
+TAFFISH makes files under the current working directory available to the
+container.
+
+#### Shared model directory
+
+A shared host directory can be mounted explicitly. Docker example:
+
+```sh
+model_home="$HOME/.local/share/taffish/models/tmbed/prot_t5_xl_half_uniref50-enc"
+mkdir -p "$model_home"
+
+TAFFISH_DOCKER_RUN_ARGS="--volume=$model_home:/models/tmbed" \
+  taf-tmbed tmbed download \
+    --model-dir /models/tmbed \
+    --no-use-gpu
+```
+
+Reuse the same `TAFFISH_DOCKER_RUN_ARGS` value for later `embed` or `predict`
+calls. With Podman, use `TAFFISH_PODMAN_RUN_ARGS`; with Apptainer, bind the same
+host path using `TAFFISH_APPTAINER_RUN_ARGS="--bind=HOST:/models/tmbed"`.
+Rootful Docker can create root-owned files in a writable host mount.
+
+Do not set `HF_HOME` when relying on `--model-dir`: TMbed 1.0.2 gives `HF_HOME`
+precedence and then ignores the explicit model directory.
+
+</details>
+
+<details>
+<summary>Platform and Resources</summary>
 
 | Platform | Runtime | Approximate local image size |
 | --- | --- | --- |
@@ -224,7 +282,10 @@ VRAM and recommends at least 12 GB for sequences up to roughly 4,200 residues.
 Memory use also depends on sequence length and `--batch-size`. CPU inference is
 supported but embedding generation is substantially slower.
 
-## Reproducibility and Boundaries
+</details>
+
+<details>
+<summary>Reproducibility and Boundaries</summary>
 
 - The source tarball is checksum-verified and bound to upstream commit
   `e87e5dd49738766ad3952fe043c25996827c056d`.
@@ -242,7 +303,10 @@ headers, CMake files, static libraries, package tests, and build caches are
 removed. The amd64 image retains `setuptools` because Triton declares it as a
 runtime dependency.
 
-## Testing
+</details>
+
+<details>
+<summary>Testing</summary>
 
 The independent, fresh-container smoke tests cover:
 
@@ -259,7 +323,13 @@ The independent, fresh-container smoke tests cover:
 The smoke suite does not download the production ProtT5 model, exercise a real
 NVIDIA device, benchmark production data, or replace scientific validation.
 
+</details>
+
 ## License and Citation
+
+TAFFISH packaging: `Apache-2.0`.
+
+Upstream license information: Apache-2.0.
 
 The TAFFISH app packaging is Apache-2.0. TMbed source code and bundled CNN
 checkpoints retain the upstream Apache-2.0 license and notice.
@@ -272,3 +342,7 @@ Please cite:
 
 For work using ProtT5, also follow the citation guidance in the
 [ProtT5 model card](https://huggingface.co/Rostlab/prot_t5_xl_half_uniref50-enc).
+
+### Citing TAFFISH
+
+Han K et al. [TAFFISH: shell-native command-level reproducibility for bioinformatics](https://doi.org/10.1093/bioinformatics/btag825). *Bioinformatics*. 2026;42(12):btag825.

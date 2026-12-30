@@ -8,6 +8,12 @@ TMbed predicts transmembrane regions, membrane topology and signal peptides from
 
 **[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+TMbed 1.0.2 provides `tmbed` and five CNN checkpoints. The ProtT5 encoder is a separate download of about 2.42 GB. Without a persistent model directory, the command can download it into temporary container storage. `HF_HOME` overrides the selected model directory. Precomputed embeddings support offline prediction.
+
+The amd64 build includes CUDA and CPU support. The arm64 build is CPU-only.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
